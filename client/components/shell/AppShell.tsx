@@ -1,12 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useChatStore, type ChatState } from "../../store/useChatStore";
 import AcceptContactModal from "../modals/AcceptContactModal";
 import ChatList from "../chatList/ChatList";
 import NotesSidebar from "../chatList/NotesSidebar";
 import IconRail from "./IconRail";
+
+const UqzeraWordmark = ({ isLight = false, onDarkSidebar = false }) => (
+  <div
+    className={`flex items-center select-none tracking-[0.14em] font-bold text-[15px] ${
+      isLight && !onDarkSidebar ? 'text-[#111827]' : 'text-[#F3F4F6]'
+    }`}
+  >
+    <span>UQ</span>
+    <span className={isLight ? (onDarkSidebar ? 'text-[#2DD4BF]' : 'text-[#0F766E]') : 'text-[#10B981]'}>Z</span>
+    <span>ERA</span>
+  </div>
+);
 
 export default function AppShell({
   onOpenIdentity: _onOpenIdentity,
@@ -15,7 +26,7 @@ export default function AppShell({
   onOpenSettings,
   guideActive = false,
   onAddContactRequest,
-  contactsActive = false,
+  contactsActive: _contactsActive = false,
 }: {
   onOpenIdentity?: () => void;
   onOpenChat?: () => void;
@@ -34,7 +45,6 @@ export default function AppShell({
   const notesActive = activeChatId === notesId;
   const dismissPendingRequest = useChatStore((s: ChatState) => s.dismissPendingRequest);
 
-
   return (
     <>
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-[#0A0D14] md:w-auto">
@@ -45,7 +55,7 @@ export default function AppShell({
             <div className="px-4 pt-4 pb-3 shrink-0">
               {/* Logo / brand */}
               <div className="flex h-14 items-center gap-3">
-                <Image src="/uqzera-logo.png" alt="UQZERA" width={32} height={32} className="h-4 w-auto object-contain" />
+                <UqzeraWordmark isLight={false} onDarkSidebar={true} />
               </div>
             </div>
 
