@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 "use client";
 
 import { useState } from "react";
@@ -75,7 +77,7 @@ export default function ChatsPage() {
                 chatId={activeChatId}
                 onBack={() => setMobileView("list")}
                 onOpenGuide={() => setGuideActive(true)}
-                onAddContact={() => setAddContactOpen(true)}
+                _onAddContact={() => setAddContactOpen(true)}
                 onOpenVerifyKey={() => verifyKeyContact && handleOpenVerifyKey(verifyKeyContact.pubKey, verifyKeyContact.alias)}
               />
             )}
@@ -90,7 +92,7 @@ export default function ChatsPage() {
           <ChatView
             chatId={activeChatId}
             onOpenGuide={() => setGuideActive(true)}
-            onAddContact={() => setAddContactOpen(true)}
+            _onAddContact={() => setAddContactOpen(true)}
             onOpenVerifyKey={() => {
               const chat = useChatStore.getState().chats.find((c) => c.id === activeChatId);
               if (chat) handleOpenVerifyKey(chat.recipientPubKey, chat.alias);
@@ -120,7 +122,7 @@ export default function ChatsPage() {
         </>
       )}
       <DeferredMyIdentityModal open={identityOpen} onClose={() => setIdentityOpen(false)} />
-      <DeferredAddContactModal open={addContactOpen} onClose={() => setAddContactOpen(false)} />
+      <DeferredAddContactModal isOpen={addContactOpen} onClose={() => setAddContactOpen(false)} />
       <DeferredVerifyKeyModal
         isOpen={verifyKeyOpen}
         onClose={() => {

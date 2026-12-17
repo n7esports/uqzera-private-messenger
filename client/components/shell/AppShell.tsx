@@ -38,7 +38,7 @@ export default function AppShell({
   return (
     <>
     <div className="flex h-full min-h-0 w-full overflow-hidden bg-[#0A0D14] md:w-auto">
-      <IconRail onOpenContacts={onAddContactRequest} contactsActive={contactsActive} onOpenSettings={onOpenSettings} className="hidden md:flex w-16 shrink-0" />
+      <IconRail onOpenContacts={onAddContactRequest} onOpenSettings={onOpenSettings} className="hidden md:flex w-16 shrink-0" />
       <aside aria-label="Chats sidebar" className="hidden h-full min-h-0 w-80 shrink-0 flex-col overflow-hidden border-r border-white/5 bg-[#0d1117] md:flex">
         {!notesActive && (
           <>

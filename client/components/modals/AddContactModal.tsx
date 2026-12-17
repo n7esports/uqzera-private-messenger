@@ -152,7 +152,7 @@ export default function AddContactModal({ isOpen, onClose }: AddContactModalProp
   const handleFileUpload = async (file: File) => {
     setDecoding(true);
     try {
-      const img = new Image();
+      const img = document.createElement("img");
       img.src = URL.createObjectURL(file);
       await new Promise((resolve) => (img.onload = resolve));
 
