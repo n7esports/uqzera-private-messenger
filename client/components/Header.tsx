@@ -31,7 +31,7 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
   const paddingX = density === "compact" ? "px-3" : "px-4";
 
   return (
-    <header className={`flex items-center justify-between ${borderColor} ${bgPrimary} ${paddingX} ${headerHeight} backdrop-blur-md sticky top-0 z-10`}>
+    <header      className="flex items-center justify-between ${borderColor} ${bgPrimary} ${paddingX} ${headerHeight}">
       <div className="flex items-center gap-3">
         {onMenuClick && (
           <button

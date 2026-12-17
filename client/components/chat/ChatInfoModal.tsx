@@ -65,7 +65,7 @@ export default function ChatInfoModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Chat info for ${chat.alias}`}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80"
       onClick={onClose}
     >
       <div

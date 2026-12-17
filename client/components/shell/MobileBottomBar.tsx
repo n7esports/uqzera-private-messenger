@@ -32,7 +32,7 @@ export default function MobileBottomBar({
 
   return (
     <nav className="fixed bottom-6 left-1/2 z-40 w-[90%] max-w-md -translate-x-1/2 md:hidden">
-      <div className="relative flex h-16 items-center justify-between rounded-full border border-emerald-500/20 bg-[#0a1410]/90 px-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-xl">
+      <div      className="relative flex h-16 items-center justify-between rounded-full border border-emerald-500/20 bg-[#0a1410] px-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
         
 
         {/* Chats */}

@@ -43,7 +43,7 @@ export function Toast({
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-auto flex items-center gap-3 rounded-xl border px-4 py-3 shadow-xl backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${
+      className={`pointer-events-auto flex items-center gap-3 rounded-xl border px-4 py-3 shadow-xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 ${
         borderColors[type] || borderColors.info
       }`}
     >

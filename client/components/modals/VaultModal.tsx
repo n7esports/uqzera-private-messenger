@@ -20,7 +20,7 @@ export default function VaultModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-bg-primary/80 backdrop-blur-sm p-4" onClick={onClose}>
+    <div      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
       <section
         className="w-full max-w-lg rounded-2xl border border-border-subtle bg-surface-container p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
