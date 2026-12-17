@@ -9,6 +9,7 @@ import { useVaultStore } from "../store/useVaultStore";
 export type SettingsSection = "linked-devices" | "account" | "appearance" | "notifications" | "privacy";
 
 export function SettingsView({ section, onClose }: { section: SettingsSection; onClose?: () => void }) {
+  const router = useRouter();
   const { theme, setTheme, density, setDensity, corners, setCorners, monospaceKeys, setMonospaceKeys,
     notificationsEnabled, setNotificationsEnabled, notificationSounds, setNotificationSounds,
     showPreviews, setShowPreviews, readReceipts, setReadReceipts, typingIndicators, setTypingIndicators,
