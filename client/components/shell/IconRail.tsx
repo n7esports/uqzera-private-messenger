@@ -1,21 +1,24 @@
 "use client";
 
-import { ChatBubbleIcon } from "../icons/outline/ChatBubbleIcon";
-import { DocumentIcon } from "../icons/outline/DocumentIcon";
-import { BookIcon } from "../icons/outline/BookIcon";
-import { SettingsProfileIcon } from "../icons/outline/SettingsProfileIcon";
-import Image from "next/image";
+import React from "react";
+import { MessageCircle, UserPlus, FileText, BookOpen, Settings, UserCircle, Shield } from "lucide-react";
+import { useTheme } from "../providers/ThemeProvider";
 import { useChatStore } from "../../store/useChatStore";
 
 type IconRailProps = {
-  onSearchClick?: () => void;
-  onOpenSettings?: () => void;
   onOpenContacts?: () => void;
-  contactsActive?: boolean;
+  onOpenSettings?: () => void;
+  onOpenIdentity?: () => void;
   className?: string;
 };
 
-export default function IconRail({ onOpenSettings, onOpenContacts, contactsActive = false, className }: IconRailProps) {
+export default function IconRail({
+  onOpenContacts,
+  onOpenSettings,
+  onOpenIdentity,
+  className,
+}: IconRailProps) {
+  const { theme } = useTheme();
   const setActiveChat = useChatStore((s) => s.setActiveChat);
   const activeChatId = useChatStore((s) => s.activeChatId);
   const guideActive = useChatStore((s) => s.guideActive);
@@ -23,53 +26,82 @@ export default function IconRail({ onOpenSettings, onOpenContacts, contactsActiv
   const chats = useChatStore((s) => s.chats);
   const privateNotesId = chats.find((c) => c.alias === "Private Notes")?.id ?? null;
 
-  const initials = (alias: string) =>
-    alias.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase() || "?";
+  const notesActive =
+    (activeChatId === privateNotesId && privateNotesId !== null) || activeChatId === "private-notes";
 
-  const notesActive = (activeChatId === privateNotesId && privateNotesId !== null) || activeChatId === "private-notes";
-  const itemClass = (active: boolean) =>
-    `flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
-      active ? "bg-emerald-500/10 text-emerald-400" : "text-gray-400 hover:text-emerald-400 hover:bg-white/5"
+  const railWidth = theme === "light" ? "w-[60px]" : "w-16";
+  const railBg = theme === "light" ? "bg-[var(--rail)]" : "bg-[var(--rail)]";
+  const railBorder = theme === "light" ? "border-[var(--rail-border)]" : "border-[var(--border)]";
+
+  const itemClass = (active: boolean) => {
+    const base = "flex h-10 w-10 items-center justify-center rounded-xl transition-colors";
+    if (theme === "light") {
+      return `${base} ${
+        active
+          ? "bg-[var(--light-rail-active-bg)] text-[var(--light-rail-active-text)] border border-[var(--light-rail-active-border)]"
+          : "text-slate-500 hover:text-[var(--light-accent)] hover:bg-slate-100"
+      }`;
+    }
+    return `${base} ${
+      active
+        ? "bg-[var(--accent-tint)] text-[var(--accent)]"
+        : "text-slate-500 hover:text-[var(--accent)] hover:bg-white/5"
     }`;
+  };
 
   return (
-    <nav className={`w-16 shrink-0 flex flex-col items-center py-3 h-full border-r border-white/5 bg-[#0d1117] ${className || ""}`} aria-label="Icon rail">
+    <nav
+      className={`${railWidth} shrink-0 flex flex-col items-center py-3 h-full border-r ${railBorder} ${railBg} ${className || ""}`}
+      aria-label="Main navigation"
+      style={{ width: theme === "light" ? "60px" : "64px" }}
+    >
+      {/* Top Brand Shield Button - resets to Chats standby */}
       <div className="flex items-center justify-center p-2 my-4">
-        <Image src="/keyhole-512.png" alt="UQZERA" width={28} height={28} className="h-7 w-7 object-contain text-[#34D399]" />
+        <button
+          type="button"
+          aria-label="UQZERA Home"
+          onClick={() => {
+            setActiveChat(null);
+            setGuideActive(false);
+          }}
+          className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+            theme === "light"
+              ? "text-slate-500 hover:text-[var(--light-accent)] hover:bg-slate-100"
+              : "text-slate-500 hover:text-[var(--accent)] hover:bg-white/5"
+          }`}
+        >
+          <Shield className="h-6 w-6" strokeWidth={2} />
+        </button>
       </div>
 
-      <div className="flex flex-col items-center gap-1 py-3">
+      {/* Primary Nav Icons */}
+      <div className="flex flex-col items-center gap-1 py-3 w-full">
+        {/* Chats */}
         <button
           type="button"
           aria-label="Chats"
           aria-current={!guideActive && !notesActive && activeChatId === null ? "page" : undefined}
-          onClick={() => { setActiveChat(null); setGuideActive(false); }}
+          onClick={() => {
+            setActiveChat(null);
+            setGuideActive(false);
+          }}
           className={itemClass(!guideActive && !notesActive && activeChatId === null)}
         >
-          <ChatBubbleIcon width={20} height={20} />
+          <MessageCircle className="h-5 w-5" strokeWidth={2} />
         </button>
+
+        {/* Add Contact */}
         <button
           type="button"
-          aria-label="Contacts and key exchange"
-          aria-current={contactsActive ? "true" : undefined}
-          onClick={() => onOpenContacts?.()}
-          className={itemClass(contactsActive)}
+          aria-label="Add Contact"
+          aria-current={false}
+          onClick={onOpenContacts}
+          className={itemClass(false)}
         >
-          <span
-            className="block h-5 w-5 bg-current"
-            aria-hidden="true"
-            style={{
-              WebkitMaskImage: "url(/icons/groups/add-member.svg)",
-              maskImage: "url(/icons/groups/add-member.svg)",
-              WebkitMaskSize: "contain",
-              maskSize: "contain",
-              WebkitMaskRepeat: "no-repeat",
-              maskRepeat: "no-repeat",
-              WebkitMaskPosition: "center",
-              maskPosition: "center",
-            }}
-          />
+          <UserPlus className="h-5 w-5" strokeWidth={2} />
         </button>
+
+        {/* Private Notes */}
         <button
           type="button"
           aria-label="Private Notes"
@@ -80,8 +112,10 @@ export default function IconRail({ onOpenSettings, onOpenContacts, contactsActiv
           }}
           className={itemClass(!guideActive && notesActive)}
         >
-          <DocumentIcon width={20} height={20} />
+          <FileText className="h-5 w-5" strokeWidth={2} />
         </button>
+
+        {/* Guide */}
         <button
           type="button"
           aria-label="Guide"
@@ -89,26 +123,34 @@ export default function IconRail({ onOpenSettings, onOpenContacts, contactsActiv
           onClick={() => setGuideActive(true)}
           className={itemClass(guideActive)}
         >
-          <BookIcon width={20} height={20} />
+          <BookOpen className="h-5 w-5" strokeWidth={2} />
         </button>
       </div>
 
-      <div className="mt-auto flex flex-col items-center gap-2 border-t border-white/5 py-4">
+      {/* Bottom Controls */}
+      <div className="mt-auto flex flex-col items-center gap-2 border-t border-[var(--border)] py-4 w-full">
+        {/* Settings */}
         <button
           type="button"
           onClick={onOpenSettings}
           aria-label="Settings"
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-white/5 hover:text-emerald-400"
+          className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+            theme === "light"
+              ? "text-slate-500 hover:text-[var(--light-accent)] hover:bg-slate-100"
+              : "text-slate-500 hover:text-[var(--accent)] hover:bg-white/5"
+          }`}
         >
-          <SettingsProfileIcon width={20} height={20} />
+          <Settings className="h-5 w-5" strokeWidth={2} />
         </button>
+
+        {/* Identity Avatar */}
         <button
           type="button"
-          onClick={onOpenSettings}
+          onClick={onOpenIdentity}
           aria-label="Profile"
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-xs font-medium text-slate-200 hover:text-emerald-400"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--input)] text-xs font-medium text-slate-200 hover:text-[var(--accent)] transition-colors"
         >
-          {initials("UQZERA")}
+          <UserCircle className="h-5 w-5" />
         </button>
       </div>
     </nav>

@@ -17,6 +17,7 @@ import {
   registerVaultWipeCleanup,
   saveIdentityWithVaultKey,
   type VaultRecord,
+  exportVaultData,
 } from "../lib/vault";
 import {
   validateVaultProfile,
@@ -49,6 +50,8 @@ interface VaultState extends LockPreferences {
   setLockPreferences: (preferences: LockPreferences) => void;
   lockVault: () => void;
   clearMemoryKeys: () => void;
+  exportIdentity: () => Promise<string>;
+  importIdentity: (json: string) => Promise<void>;
 }
 
 let unlockGeneration = 0;
@@ -81,6 +84,65 @@ function clearKeys(state: Pick<VaultState, "vaultKey" | "identity">): void {
 export function registerMemoryKeyCleanup(cleanup: () => void): () => void {
   memoryKeyCleanups.add(cleanup);
   return () => memoryKeyCleanups.delete(cleanup);
+}
+
+function serializeIdentity(
+  identity: IdentityKeys,
+  crypto: Awaited<ReturnType<typeof initCrypto>>,
+): Uint8Array {
+  const keys = [
+    identity.signingPublicKey,
+    identity.signingPrivateKey,
+    identity.encryptionPublicKey,
+    identity.encryptionPrivateKey,
+  ];
+  const expectedLengths = [
+    crypto.crypto_sign_PUBLICKEYBYTES,
+    crypto.crypto_sign_SECRETKEYBYTES,
+    crypto.crypto_box_PUBLICKEYBYTES,
+    crypto.crypto_box_SECRETKEYBYTES,
+  ];
+  if (keys.some((key, index) => key.length !== expectedLengths[index])) {
+    throw new Error("Identity key material has an invalid length.");
+  }
+
+  const plaintext = new Uint8Array(
+    expectedLengths.reduce((total, length) => total + length, 0),
+  );
+  let offset = 0;
+  for (const key of keys) {
+    plaintext.set(key, offset);
+    offset += key.length;
+  }
+  return plaintext;
+}
+
+function decodeIdentity(
+  plaintext: Uint8Array,
+  crypto: Awaited<ReturnType<typeof initCrypto>>,
+): IdentityKeys {
+  const lengths = [
+    crypto.crypto_sign_PUBLICKEYBYTES,
+    crypto.crypto_sign_SECRETKEYBYTES,
+    crypto.crypto_box_PUBLICKEYBYTES,
+    crypto.crypto_box_SECRETKEYBYTES,
+  ];
+  if (plaintext.length !== lengths.reduce((total, length) => total + length, 0)) {
+    throw new Error("The encrypted vault contains invalid identity data.");
+  }
+
+  let offset = 0;
+  const keys = lengths.map((length) => {
+    const key = plaintext.slice(offset, offset + length);
+    offset += length;
+    return key;
+  });
+  return {
+    signingPublicKey: keys[0],
+    signingPrivateKey: keys[1],
+    encryptionPublicKey: keys[2],
+    encryptionPrivateKey: keys[3],
+  };
 }
 
 async function createIdentity(): Promise<IdentityKeys> {
@@ -290,6 +352,49 @@ export const useVaultStore = create<VaultState>((set, get) => ({
       identity: null,
       profile: null,
     });
+  },
+  exportIdentity: async () => {
+    const { vaultKey, identity, isUnlocked } = get();
+    if (!isUnlocked || !vaultKey || !identity) throw new Error("Unlock the vault before exporting identity.");
+    const sodium = await initCrypto();
+    const plaintext = serializeIdentity(identity, sodium);
+    const { encryptVaultPayload } = await import("../lib/crypto");
+    const encrypted = await encryptVaultPayload(plaintext, vaultKey);
+    plaintext.fill(0);
+    const exportData = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      identity: {
+        nonce: Array.from(encrypted.nonce),
+        ciphertext: Array.from(encrypted.ciphertext),
+      },
+    };
+    return JSON.stringify(exportData, null, 2);
+  },
+  importIdentity: async (json: string) => {
+    const { vaultKey, isUnlocked } = get();
+    if (!isUnlocked || !vaultKey) throw new Error("Unlock the vault before importing identity.");
+    let data: { version: number; identity: { nonce: number[]; ciphertext: number[] } };
+    try {
+      data = JSON.parse(json);
+    } catch {
+      throw new Error("Invalid identity file format.");
+    }
+    if (data.version !== 1 || !data.identity) {
+      throw new Error("Unsupported identity file version.");
+    }
+    const sodium = await initCrypto();
+    const { decryptVaultPayload } = await import("../lib/crypto");
+    const nonce = new Uint8Array(data.identity.nonce);
+    const ciphertext = new Uint8Array(data.identity.ciphertext);
+    const plaintext = await decryptVaultPayload(ciphertext, nonce, vaultKey);
+    try {
+      const identity = decodeIdentity(plaintext, sodium);
+      await saveIdentityWithVaultKey(identity, vaultKey);
+      set({ identity });
+    } finally {
+      plaintext.fill(0);
+    }
   },
 }));
 

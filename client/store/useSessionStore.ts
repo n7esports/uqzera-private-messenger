@@ -9,7 +9,7 @@ interface SessionState {
   setIsOnline: (status: boolean) => void;
   lastSeen: number;
   setLastSeen: (time: number) => void;
-  
+
   // Dynamic session key material
   sessionEncryptionKey: Uint8Array | null;
   sessionSigningKey: Uint8Array | null;
@@ -19,6 +19,8 @@ interface SessionState {
   sessionExpires: number;
   initializeSessionKeys: () => void;
   rotateSessionKeys: () => void;
+  exportKeyfile: () => JSON | null;
+  setRelayUrl: (url: string) => void;
 }
 
 function generateSecureKeys() {
@@ -39,12 +41,12 @@ function generateSecureKeys() {
   };
 }
 
-export const useSessionStore = create<SessionState>((set) => {
+export const useSessionStore = create<SessionState>()((set, get) => {
   const initialKeys = generateSecureKeys();
-  const sessionId = typeof window !== "undefined" && window.crypto ? 
-    Array.from(window.crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('') : 
-    "fallback-session";
-    
+  const sessionId = typeof window !== "undefined" && window.crypto
+    ? Array.from(window.crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("")
+    : "fallback-session";
+
   return {
     currentUserAlias: typeof window !== "undefined" ? localStorage.getItem("uqzera.onboarding.alias") || "User" : "User",
     setCurrentUserAlias: (alias) => {
@@ -57,14 +59,14 @@ export const useSessionStore = create<SessionState>((set) => {
     setIsOnline: (status) => set({ isOnline: status }),
     lastSeen: Date.now(),
     setLastSeen: (time) => set({ lastSeen: time }),
-    
+
     sessionEncryptionKey: initialKeys.enc,
     sessionSigningKey: initialKeys.sig,
     sessionEncryptionPubKey: initialKeys.encPub,
     sessionSigningPubKey: initialKeys.sigPub,
     sessionId,
     sessionExpires: Date.now() + 24 * 60 * 60 * 1000,
-    
+
     initializeSessionKeys: () => {
       const keys = generateSecureKeys();
       set({
@@ -75,7 +77,7 @@ export const useSessionStore = create<SessionState>((set) => {
         sessionExpires: Date.now() + 24 * 60 * 60 * 1000,
       });
     },
-    
+
     rotateSessionKeys: () => {
       const keys = generateSecureKeys();
       set({
@@ -85,6 +87,25 @@ export const useSessionStore = create<SessionState>((set) => {
         sessionSigningPubKey: keys.sigPub,
         sessionExpires: Date.now() + 24 * 60 * 60 * 1000,
       });
+    },
+
+    exportKeyfile: () => {
+      if (typeof window === "undefined") return null;
+      const state = get();
+      const keypair = {
+        encryptionPublicKey: [...(state.sessionEncryptionPubKey || new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join(""),
+        signingPublicKey: [...(state.sessionSigningPubKey || new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join(""),
+        encryptionPrivateKey: [...(state.sessionEncryptionKey || new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join(""),
+        signingPrivateKey: [...(state.sessionSigningKey || new Uint8Array(64))].map((b) => b.toString(16).padStart(2, "0")).join(""),
+        sessionId: state.sessionId || "unknown",
+      };
+      return keypair as unknown as JSON;
+    },
+
+    setRelayUrl: (url: string) => {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("uqzera.relay.url", url);
+      }
     },
   };
 });

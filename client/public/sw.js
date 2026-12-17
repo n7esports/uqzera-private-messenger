@@ -3,20 +3,29 @@
 // Strategy:
 //  - WebSocket upgrades are never touched (the relay is a live socket).
 //  - /api/ and any streaming response is network-only (never cache it).
-//  - Navigations and static assets use a stale-while-revalidate shell cache so
-//    the app opens offline. Nothing here ever stores message content: it only
-//    caches the app shell (HTML/JS/CSS), which is public by definition.
+//  - Navigations and the manifest are network-first with a clean offline fallback.
+//  - Other assets use stale-while-revalidate. Nothing stores message content.
 
 const SHELL_CACHE = 'UQZERA-shell-v1';
 const SHELL_ASSETS = ['/', '/manifest.json', '/favicon.svg'];
 // F-42: strict TTL for the offline navigation fallback (1 hour).
 const SHELL_TTL_MS = 60 * 60 * 1000;
 
+function offlineShell() {
+  return new Response(
+    '<!doctype html><meta charset="utf-8"><title>UQZERA</title><p>Offline. Reconnect to open UQZERA.</p>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then(async (cache) => {
+        await cache.addAll(SHELL_ASSETS);
+        await cache.put('/__shell_cached_at', new Response(String(Date.now())));
+      })
       .catch(() => {
         // A failed shell warm-up must not block installation; the fetch
         // handler will populate the cache lazily on first visit.
@@ -46,6 +55,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (
+    url.pathname.startsWith('/_next/webpack-hmr') ||
+    url.pathname.startsWith('/__nextjs') ||
+    url.searchParams.has('_rsc')
+  ) return;
 
   const isWebSocket =
     url.protocol === 'ws:' ||
@@ -62,12 +76,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigations: network-first so a fresh shell is always preferred, falling
-  // back to the cached shell when offline. F-39/F-42: authenticated HTML must
-  // never be persisted — responses marked no-store/no-cache/private are passed
-  // through untouched, and everything else is stored with a strict TTL and
-  // pruned on activation.
-  if (request.mode === 'navigate') {
+  // Navigations and manifest: network-first. F-39/F-42: authenticated HTML is
+  // never persisted; only cacheable responses get a TTL-stamped offline copy.
+  if (request.mode === 'navigate' || url.pathname === '/manifest.json') {
+    const isManifest = url.pathname === '/manifest.json';
+    const key = isManifest ? '/manifest.json' : '/';
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -79,32 +92,31 @@ self.addEventListener('fetch', (event) => {
             cacheControl.includes('private');
           if (!mustNotStore) {
             const copy = response.clone();
-            void caches.open(SHELL_CACHE).then((cache) => {
-              cache.put('/', copy);
-              cache.put('/__shell_cached_at', new Response(String(Date.now())));
-            });
+            void caches.open(SHELL_CACHE).then((cache) =>
+              cache.put(key, copy).then(() =>
+                isManifest
+                  ? undefined
+                  : cache.put('/__shell_cached_at', new Response(String(Date.now())))
+              )
+            );
           }
           return response;
         })
-        .catch(() =>
-          caches
-            .match('/')
-            .then(async (cached) => {
-              if (!cached) return caches.match('/index.html');
-              // Strict TTL: an expired shell fallback is dropped rather than
-              // served, so stale authenticated HTML cannot linger in the cache.
-              const stamp = await caches.match('/__shell_cached_at');
-              const cachedAt = stamp ? Number(await stamp.text()) : 0;
-              if (!cachedAt || Date.now() - cachedAt > SHELL_TTL_MS) {
-                void caches.open(SHELL_CACHE).then((cache) => {
-                  cache.delete('/');
-                  cache.delete('/__shell_cached_at');
-                });
-                return undefined;
-              }
-              return cached;
-            })
-        )
+        .catch(async () => {
+          const cache = await caches.open(SHELL_CACHE);
+          const cached = await cache.match(key);
+          if (!cached) return isManifest ? Response.error() : offlineShell();
+          if (isManifest) return cached;
+          const stamp = await cache.match('/__shell_cached_at');
+          const cachedAt = stamp ? Number(await stamp.text()) : 0;
+          // Expired shells are dropped instead of served as stale HTML.
+          if (!cachedAt || Date.now() - cachedAt > SHELL_TTL_MS) {
+            void cache.delete('/');
+            void cache.delete('/__shell_cached_at');
+            return offlineShell();
+          }
+          return cached;
+        })
     );
     return;
   }
@@ -122,7 +134,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached ?? Response.error());
       return cached || network;
     })
   );

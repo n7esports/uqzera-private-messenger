@@ -204,9 +204,9 @@ describe("relay outbox", () => {
   it("expires queued messages after 7 days, not after a fixed retry count", () => {
     const now = Date.now();
 
-    expect(hasOutboxExpired(now - OUTBOX_MAX_AGE_MS - 1)).toBe(true);
-    expect(hasOutboxExpired(now - OUTBOX_MAX_AGE_MS)).toBe(true);
-    expect(hasOutboxExpired(now - OUTBOX_MAX_AGE_MS + 1)).toBe(false);
+    expect(hasOutboxExpired(now - OUTBOX_MAX_AGE_MS - 1, now)).toBe(true);
+    expect(hasOutboxExpired(now - OUTBOX_MAX_AGE_MS, now)).toBe(true);
+    expect(hasOutboxExpired(now - OUTBOX_MAX_AGE_MS + 1, now)).toBe(false);
   });
 
   it("survives a simulated restart and retries until an ACK removes the item", async () => {

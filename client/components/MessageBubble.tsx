@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import ContextMenu from "./ui/ContextMenu";
 import { useChatStore } from "../store/useChatStore";
+import { useSettingsStore, type DensityMode, type CornerMode } from "../store/useSettingsStore";
 import { type ChatMessage } from "../types/index";
 import { ClockPendingIcon } from "./icons/outline/ClockPendingIcon";
 import { SingleTickSentIcon } from "./icons/outline/SingleTickSentIcon";
@@ -66,11 +67,36 @@ export default function MessageBubble({
   message: ChatMessage;
   isMe: boolean;
 }) {
+  const { density, corners, monospaceKeys } = useSettingsStore();
   const alignment = isMe ? "justify-end" : "justify-start";
   const bubbleMargin = isMe ? "ml-auto" : "mr-auto";
   const bubbleBg = isMe ? "bg-accent-emerald/25" : "bg-white/5";
   const bubbleGlass = isMe ? "backdrop-blur-[20px] border-[0.5px] border-accent-emerald/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "backdrop-blur-[20px] border-[0.5px] border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]";
-  const bubbleRadius = isMe ? "rounded-xl rounded-tr-sm rounded-br-xl" : "rounded-xl rounded-tl-sm rounded-bl-xl";
+  
+  const radiusMap: Record<CornerMode, string> = {
+    rounded: isMe ? "rounded-xl rounded-tr-sm rounded-br-xl" : "rounded-xl rounded-tl-sm rounded-bl-xl",
+    crisp: isMe ? "rounded-none" : "rounded-none",
+  };
+  const bubbleRadius = radiusMap[corners] || radiusMap.rounded;
+
+  const densityMap: Record<DensityMode, string> = {
+    compact: "px-2.5 py-1.5 text-xs",
+    standard: "px-3 py-2 text-sm",
+  };
+  const densityClass = densityMap[density] || densityMap.standard;
+
+  const maxWidthMap: Record<DensityMode, string> = {
+    compact: "max-w-[60%]",
+    standard: "max-w-[70%]",
+  };
+  const maxWidthClass = maxWidthMap[density] || maxWidthMap.standard;
+
+  const minWidthMap: Record<DensityMode, string> = {
+    compact: "min-w-[60px]",
+    standard: "min-w-[80px]",
+  };
+  const minWidthClass = minWidthMap[density] || minWidthMap.standard;
+
   const status = message.status as DisplayStatus;
 
   return (
@@ -82,7 +108,7 @@ export default function MessageBubble({
     >
     <div className={`relative flex ${alignment} gap-2`}>
       <motion.div
-        className={`inline-flex flex-col ${bubbleRadius} px-3 py-2 max-w-[70%] min-w-[80px] text-sm ${bubbleMargin} ${bubbleBg} ${bubbleGlass} break-words text-text-primary w-fit`}
+        className={`inline-flex flex-col ${bubbleRadius} ${densityClass} ${maxWidthClass} ${minWidthClass} ${bubbleMargin} ${bubbleBg} ${bubbleGlass} break-words text-text-primary w-fit`}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
@@ -107,7 +133,7 @@ export default function MessageBubble({
           </div>
         )}
 
-        <p className="whitespace-pre-wrap break-words text-[13px] leading-tight text-text-primary">
+        <p className={`whitespace-pre-wrap break-words leading-tight text-text-primary ${monospaceKeys ? "font-mono" : ""}`}>
           {message.content}
         </p>
 

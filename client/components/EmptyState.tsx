@@ -1,48 +1,57 @@
-import React from 'react';
-import { MessageSquarePlus, Users, Settings } from 'lucide-react';
+"use client";
 
-export default function EmptyState() {
+import { motion } from "framer-motion";
+
+export default function EmptyState({
+  onNewChat,
+  onSettings,
+  onContacts,
+  onGuide,
+}: {
+  onNewChat?: () => void;
+  onSettings?: () => void;
+  onContacts?: () => void;
+  onGuide?: () => void;
+}) {
   return (
-    <div className="flex flex-col items-center justify-center h-full text-center p-8 bg-[#0B0C10]">
-      <div className="mb-6 opacity-20">
-        <MessageSquarePlus size={120} color="#10B981" strokeWidth={1} />
+    <div className="flex h-full flex-col items-center justify-center p-8 bg-[#0A0D14] text-center w-full">
+
+      {/* Glowing Lock Icon */}
+      <div className="mb-6 drop-shadow-[0_0_15px_rgba(16,185,129,0.8)]">
+        <span className="material-symbols-outlined text-7xl text-[#10B981]">
+          lock
+        </span>
       </div>
-      
-      <h2 className="text-3xl font-bold text-[#F3F4F6] mb-2">
-        Welcome to UQZERA
+
+      {/* Text */}
+      <h2 className="text-xl font-bold text-white mb-2">
+        No active session
       </h2>
-      
-      <p className="text-[#9CA3AF] text-sm mb-12 max-w-md">
-        Select a conversation from the sidebar or start a new one to get started.
+      <p className="text-gray-400 mb-8 text-xs md:text-sm">
+        Select a thread to establish an E2EE channel.
       </p>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-2xl">
-        <button className="group flex flex-col items-center p-6 border border-[#2D313A] rounded-xl hover:border-[#10B981] hover:bg-[#1F222A] transition-all duration-200 focus:ring-2 focus:ring-[#10B981] outline-none">
-          <MessageSquarePlus className="mb-3 text-[#10B981]" size={24} />
-          <span className="text-[#F3F4F6] font-medium">Start new chat</span>
-        </button>
-        
-        <button className="group flex flex-col items-center p-6 border border-[#2D313A] rounded-xl hover:border-[#10B981] hover:bg-[#1F222A] transition-all duration-200 focus:ring-2 focus:ring-[#10B981] outline-none">
-          <Users className="mb-3 text-[#10B981]" size={24} />
-          <span className="text-[#F3F4F6] font-medium">Browse contacts</span>
-        </button>
-        
-        <button className="group flex flex-col items-center p-6 border border-[#2D313A] rounded-xl hover:border-[#10B981] hover:bg-[#1F222A] transition-all duration-200 focus:ring-2 focus:ring-[#10B981] outline-none">
-          <Settings className="mb-3 text-[#10B981]" size={24} />
-          <span className="text-[#F3F4F6] font-medium">View settings</span>
-        </button>
+
+      {/* Four Wide Gray Buttons */}
+      <div className="flex flex-row items-center justify-center gap-3 w-full max-w-2xl flex-wrap">
+        {[
+          { label: "Start chat", onClick: onNewChat },
+          { label: "Setting up", onClick: onSettings },
+          { label: "Add contact", onClick: onContacts },
+          { label: "Guide", onClick: onGuide },
+        ].map((item, index) => (
+          <motion.button
+            key={index}
+            onClick={item.onClick}
+            whileHover={{ scale: 1.02, backgroundColor: "#2A2E38" }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            className="px-4 py-1.5 rounded-full bg-[#1C1F26] border border-white/[0.05] text-gray-300 text-sm font-medium transition-colors"
+          >
+            {item.label}
+          </motion.button>
+        ))}
       </div>
-      
-      <div className="mt-auto w-full max-w-2xl pb-4">
-         <div className="relative">
-            <input 
-              disabled 
-              type="text" 
-              placeholder="Select a chat to start messaging..." 
-              className="w-full bg-[#1F222A] border border-[#2D313A] rounded-full py-4 px-6 text-[#9CA3AF] opacity-50 cursor-not-allowed"
-            />
-         </div>
-      </div>
+
     </div>
   );
 }

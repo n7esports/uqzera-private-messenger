@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import Image from "next/image";
 import {
   useChatStore,
   type ChatState,
@@ -11,7 +10,6 @@ import {
 import { MuteChatIcon } from "../icons/outline/MuteChatIcon";
 import { SearchChatsIcon } from "../icons/outline/SearchChatsIcon";
 import { ChatBubbleIcon } from "../icons/outline/ChatBubbleIcon";
-import IconPlus from "../icons/IconPlus";
 import IconClose from "../icons/ui/IconClose";
 import ContextMenu from "../ui/ContextMenu";
 import { DocumentIcon } from "../icons/outline/DocumentIcon";
@@ -319,23 +317,18 @@ export default function ChatList({
         ref={listRef}
         role="region"
         aria-label="Chat list"
-        className="flex-1 min-h-0 overflow-y-auto px-2.5 space-y-1 custom-scrollbar bg-[#0d1117]"
+        className="flex flex-1 min-h-0 flex-col overflow-y-auto px-2.5 space-y-1 custom-scrollbar bg-[#0d1117]"
       >
-        {/* Logo / Brand */}
-        <div className="flex items-center justify-start px-4 pt-4 pb-3">
-          <span className="text-sm font-semibold text-[#9CA3AF]">UQZERA</span>
-        </div>
 
         {/* Search bar */}
-        <div className="px-4 pb-3">
-          <div className="flex items-center gap-3 bg-[#1F222A] border border-[#2D313A] rounded-full px-4 py-2 focus-within:border-[#10B981] focus-within:ring-1 focus-within:ring-[#10B981]/20 transition-all duration-200">
+        <div className="shrink-0 px-3 pt-3 pb-1.5">
+          <div className="flex items-center gap-2.5 bg-[#1F222A] border border-[#2D313A] rounded-full px-3.5 py-1.5 focus-within:border-[#10B981] focus-within:ring-1 focus-within:ring-[#10B981]/20 transition-all duration-200">
             <SearchChatsIcon width={16} height={16} className="text-[#9CA3AF] flex-shrink-0" />
             <input
               type="text"
               placeholder="Search or start new chat"
               className="bg-transparent text-[#F3F4F6] text-sm outline-none border-none ring-0 focus:outline-none focus:ring-0 w-full placeholder:text-[#9CA3AF]"
             />
-            <span className="text-[#9CA3AF] text-xs">⌘ K</span>
           </div>
         </div>
 
@@ -348,30 +341,23 @@ export default function ChatList({
             <ChatBubbleIcon width={18} height={18} className="shrink-0" />
             <span className="truncate">Chats</span>
           </div>
-          <button
-            onClick={() => {}}
-            aria-label="Add contact"
-            className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-[#1F222A] transition"
-            style={{ color: "#F3F4F6" }}
-          >
-            <IconPlus size={16} />
-          </button>
         </div>
 
-        <ul>
+        <ul className="shrink-0">
           {pinnedChats.map(renderChat)}
         </ul>
 
-        {regularChats.length > 0 && <ul>{regularChats.map(renderChat)}</ul>}
+        {regularChats.length > 0 && <ul className="shrink-0">{regularChats.map(renderChat)}</ul>}
 
         {regularChats.length === 0 && pinnedChats.length === 0 && (
-          <p className="px-4 py-3 text-xs text-on-surface-variant">
-            No conversations found
-          </p>
+          <div className="flex flex-1 -translate-y-6 flex-col items-center justify-center gap-3 opacity-30">
+            <span className="material-symbols-outlined text-4xl text-accent">forum</span>
+            <p className="text-sm font-medium text-text-secondary">No conversations found</p>
+          </div>
         )}
 
         {archivedChats.length > 0 && (
-          <details className="group border-t border-hairline">
+          <details className="group shrink-0 border-t border-hairline">
             <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-semibold text-on-surface-variant hover:bg-surface">
               <span>Archived</span>
               <span>{archivedChats.length}</span>

@@ -8,6 +8,12 @@ let dbLoadingPromise: Promise<void> | null = null;
 
 export { db };
 
+async function requireDb(): Promise<any> {
+  if (!db && dbLoadingPromise) await dbLoadingPromise;
+  if (!db) throw new Error("Database not initialized");
+  return db;
+}
+
 async function deriveKeyFromPassphrase(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const encoder = new TextEncoder();
   const keyMaterial = encoder.encode(passphrase);
@@ -198,8 +204,8 @@ export interface StoredMessage {
 }
 
 export async function saveChat(chat: StoredChat): Promise<void> {
-  if (!db) throw new Error("Database not initialized");
-  db.run(
+  const database = await requireDb();
+  database.run(
     `INSERT OR REPLACE INTO chats (id, recipient_pub_key, peer_signing_pub_key, alias, unread_count, updated_at, kind, pinned, favorite, muted_until, muted_forever, disappearing_ms, theme, list_id, blocked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       chat.id,
@@ -222,8 +228,8 @@ export async function saveChat(chat: StoredChat): Promise<void> {
 }
 
 export async function getChats(): Promise<StoredChat[]> {
-  if (!db) throw new Error("Database not initialized");
-  const result = db.exec(`SELECT * FROM chats ORDER BY updated_at DESC`);
+  const database = await requireDb();
+  const result = database.exec(`SELECT * FROM chats ORDER BY updated_at DESC`);
   if (!result || result.length === 0) return [];
   
   return result[0].values.map((row: any[]) => ({
@@ -246,8 +252,8 @@ export async function getChats(): Promise<StoredChat[]> {
 }
 
 export async function saveMessage(message: StoredMessage): Promise<void> {
-  if (!db) throw new Error("Database not initialized");
-  db.run(
+  const database = await requireDb();
+  database.run(
     `INSERT OR REPLACE INTO messages (id, chat_id, sender_pub_key, content, type, status, timestamp, outgoing, attachment, ephemeral_timer, read_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       message.id,
@@ -266,8 +272,8 @@ export async function saveMessage(message: StoredMessage): Promise<void> {
 }
 
 export async function getMessagesForChat(chatId: string): Promise<StoredMessage[]> {
-  if (!db) throw new Error("Database not initialized");
-  const result = db.exec(`SELECT * FROM messages WHERE chat_id = ? ORDER BY timestamp ASC`, [chatId]);
+  const database = await requireDb();
+  const result = database.exec(`SELECT * FROM messages WHERE chat_id = ? ORDER BY timestamp ASC`, [chatId]);
   if (!result || result.length === 0) return [];
 
   return result[0].values.map((row: any[]) => ({
@@ -300,8 +306,8 @@ export interface Note {
 }
 
 export async function saveNote(note: Note): Promise<void> {
-  if (!db) throw new Error("Database not initialized");
-  db.run(
+  const database = await requireDb();
+  database.run(
     `INSERT OR REPLACE INTO notes (id, title, content, updatedAt, isDraft) VALUES (?, ?, ?, ?, ?)`,
     [note.id, note.title, note.content, note.updatedAt, note.isDraft ? 1 : 0]
   );
@@ -309,8 +315,8 @@ export async function saveNote(note: Note): Promise<void> {
 }
 
 export async function getNotes(): Promise<Note[]> {
-  if (!db) throw new Error("Database not initialized");
-  const result = db.exec(`SELECT * FROM notes ORDER BY updatedAt DESC`);
+  const database = await requireDb();
+  const result = database.exec(`SELECT * FROM notes ORDER BY updatedAt DESC`);
   if (!result || result.length === 0) return [];
   return result[0].values.map((row: any[]) => ({
     id: row[0],
@@ -322,6 +328,6 @@ export async function getNotes(): Promise<Note[]> {
 }
 
 export async function deleteNote(id: string): Promise<void> {
-  if (!db) throw new Error("Database not initialized");
-  db.run("DELETE FROM notes WHERE id = ?", [id]);
+  const database = await requireDb();
+  database.run("DELETE FROM notes WHERE id = ?", [id]);
 }

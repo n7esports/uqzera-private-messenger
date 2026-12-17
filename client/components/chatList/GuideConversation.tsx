@@ -10,7 +10,7 @@ export default function GuideConversation({
   onBack?: () => void;
 }) {
   return (
-    <article className="flex h-full w-full flex-col bg-[#0A0D14]">
+    <article className="flex h-full min-h-0 w-full flex-col bg-[#0A0D14]">
       <header className="flex items-center gap-3 border-b border-white/5 px-6 py-4 bg-[#0A0D14]">
         {onBack && (
           <button

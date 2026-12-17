@@ -3,18 +3,92 @@
 @tailwind utilities;
 
 :root {
-  --background: #0B0C10;
-  --sidebar: #12141A;
-  --surface: #1F222A;
-  --accent: #10B981;
-  --text-primary: #F3F4F6;
-  --text-secondary: #9CA3AF;
-  --border: #2D313A;
+  /* Obsidian Dark Theme (Default) */
+  --obsidian-canvas: #0A0D10;
+  --obsidian-rail: #090C0F;
+  --obsidian-sidebar: #0E1217;
+  --obsidian-subbar: #0C1015;
+  --obsidian-elevated: #131820;
+  --obsidian-input: #161C24;
+  --obsidian-border: #1E2530;
+  --obsidian-text-primary: #F3F4F6;
+  --obsidian-text-secondary: #9CA3AF;
+  --obsidian-text-muted: #6B7280;
+  --obsidian-accent: #10B981;
+  --obsidian-accent-hover: #059669;
+  --obsidian-accent-tint: rgba(16, 185, 129, 0.12);
+  --obsidian-msg-me: rgba(16, 185, 129, 0.15);
+  --obsidian-msg-me-border: rgba(16, 185, 129, 0.35);
+  --obsidian-msg-peer: #131820;
+
+  /* UQZERA Light Theme */
+  --light-rail: #181C22;
+  --light-rail-border: #2E3542;
+  --light-rail-active-bg: rgba(15, 118, 110, 0.25);
+  --light-rail-active-text: #2DD4BF;
+  --light-rail-active-border: rgba(20, 184, 166, 0.35);
+  --light-sidebar: #FFFFFF;
+  --light-app-bg: #F3F4F6;
+  --light-canvas: #FFFFFF;
+  --light-subbar: #FFFFFF;
+  --light-subtle-surface: #F8F9FB;
+  --light-border: #E5E7EB;
+  --light-border-strong: #D1D5DB;
+  --light-text-primary: #111827;
+  --light-text-secondary: #4B5563;
+  --light-text-muted: #9CA3AF;
+  --light-accent: #0F766E;
+  --light-accent-hover: #0D6560;
+  --light-accent-soft: #E6F4F2;
+  --light-msg-me: #0F766E;
+  --light-msg-peer: #FFFFFF;
+  --light-msg-peer-border: #E5E7EB;
+
+  /* Default to Obsidian Dark */
+  --canvas: var(--obsidian-canvas);
+  --rail: var(--obsidian-rail);
+  --sidebar: var(--obsidian-sidebar);
+  --subbar: var(--obsidian-subbar);
+  --elevated: var(--obsidian-elevated);
+  --input: var(--obsidian-input);
+  --border: var(--obsidian-border);
+  --text-primary: var(--obsidian-text-primary);
+  --text-secondary: var(--obsidian-text-secondary);
+  --text-muted: var(--obsidian-text-muted);
+  --accent: var(--obsidian-accent);
+  --accent-hover: var(--obsidian-accent-hover);
+  --accent-tint: var(--obsidian-accent-tint);
+  --msg-me-bg: var(--obsidian-msg-me);
+  --msg-me-border: var(--obsidian-msg-me-border);
+  --msg-peer-bg: var(--obsidian-msg-peer);
+  --msg-peer-border: var(--obsidian-border);
+}
+
+[data-theme="light"] {
+  --canvas: var(--light-canvas);
+  --rail: var(--light-rail);
+  --sidebar: var(--light-sidebar);
+  --subbar: var(--light-subbar);
+  --elevated: var(--light-elevated);
+  --input: var(--light-subtle-surface);
+  --border: var(--light-border);
+  --border-strong: var(--light-border-strong);
+  --text-primary: var(--light-text-primary);
+  --text-secondary: var(--light-text-secondary);
+  --text-muted: var(--light-text-muted);
+  --accent: var(--light-accent);
+  --accent-hover: var(--light-accent-hover);
+  --accent-soft: var(--light-accent-soft);
+  --msg-me-bg: var(--light-msg-me);
+  --msg-me-border: transparent;
+  --msg-peer-bg: var(--light-msg-peer);
+  --msg-peer-border: var(--light-msg-peer-border);
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--canvas);
   color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -27,4 +101,30 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: #4A5568;
   border-radius: 3px;
+}
+
+/* Micro-label utility */
+.micro-label {
+  @apply text-[11px] font-semibold uppercase tracking-[0.06em];
+}
+
+/* Segmented TTL Control */
+.segmented-control {
+  @apply inline-flex rounded-[9px] bg-[var(--subtle-surface)] border border-[var(--border)] p-[3px];
+}
+.segmented-control button {
+  @apply rounded-[6px] px-3 py-1.5 text-xs font-medium transition-all;
+}
+.segmented-control button.active {
+  @apply bg-white text-[var(--text-primary)] shadow-[0_1px_2px_rgba(16,24,40,0.05)] font-semibold;
+}
+
+/* Neutral Outline Button */
+.btn-outline {
+  @apply bg-white border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--subtle-surface)] transition-colors;
+}
+
+/* Focus ring */
+.focus-ring:focus-visible {
+  @apply outline-none ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--elevated)];
 }

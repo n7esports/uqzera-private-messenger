@@ -20,9 +20,19 @@ export interface ChatState {
   peerTypingByChat: Record<string, boolean>;
   isLoading: boolean;
   error: string | null;
+  // Extended Slices
   channels: Channel[];
   devices: DeviceSession[];
   ephemeralTtl: number;
+  toasts: ToastNotification[];
+  globalSearch: string;
+  vaultModalOpen: boolean;
+  securityModalOpen: boolean;
+
+  setGlobalSearch: (query: string) => void;
+  setVaultModalOpen: (open: boolean) => void;
+  setSecurityModalOpen: (open: boolean) => void;
+  addToast: (toast: ToastNotification) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   guideActive: boolean;
@@ -67,6 +77,24 @@ export interface ChatState {
   deleteNote: (id: string) => Promise<void>;
 }
 
+const NOTE_UNLOCK_MESSAGE = "Unlock the vault to open private notes.";
+
+async function ensureNotesDb(set: (partial: Partial<ChatState>) => void): Promise<boolean> {
+  const key = useSessionStore.getState().sessionEncryptionKey;
+  if (!key) {
+    set({ error: NOTE_UNLOCK_MESSAGE });
+    return false;
+  }
+  try {
+    await sqliteStore.initSqliteStore(key.toString());
+    set({ error: null });
+    return true;
+  } catch {
+    set({ error: NOTE_UNLOCK_MESSAGE });
+    return false;
+  }
+}
+
 export const startChatServices = async () => {
   // Load chats from SQLite on startup
   await (useChatStore.getState() as any).loadChats();
@@ -93,6 +121,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   channels: [],
   devices: [],
+  toasts: [],
+  globalSearch: "",
+  vaultModalOpen: false,
+  securityModalOpen: false,
+
+  setGlobalSearch: (globalSearch) => set({ globalSearch }),
+  setVaultModalOpen: (vaultModalOpen) => set({ vaultModalOpen }),
+  setSecurityModalOpen: (securityModalOpen) => set({ securityModalOpen }),
+  addToast: (toast) => set((state) => ({ toasts: [...state.toasts, toast] })),
 
   sidebarOpen: false,
   replyTo: null,
@@ -373,22 +410,37 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setActiveNoteId: (id) => set({ activeNoteId: id }),
   createNote: async (title, content, isDraft = true) => {
-    const note: Note = { id: `note-${Date.now()}`, title, content, updatedAt: Date.now(), isDraft };
-    await sqliteStore.saveNote(note);
-    set((state) => ({ notes: [note, ...state.notes], activeNoteId: note.id }));
+    if (!(await ensureNotesDb(set))) return;
+    try {
+      const note: Note = { id: `note-${Date.now()}`, title, content, updatedAt: Date.now(), isDraft };
+      await sqliteStore.saveNote(note);
+      set((state) => ({ notes: [note, ...state.notes], activeNoteId: note.id }));
+    } catch {
+      set({ error: NOTE_UNLOCK_MESSAGE });
+    }
   },
   updateNote: async (id, updates) => {
-    const note = (await sqliteStore.getNotes()).find((n) => n.id === id);
-    if (!note) return;
-    const next = { ...note, ...updates, updatedAt: Date.now() };
-    await sqliteStore.saveNote(next);
-    set((state) => ({ notes: state.notes.map((n) => (n.id === id ? next : n)) }));
+    if (!(await ensureNotesDb(set))) return;
+    try {
+      const note = (await sqliteStore.getNotes()).find((n) => n.id === id);
+      if (!note) return;
+      const next = { ...note, ...updates, updatedAt: Date.now() };
+      await sqliteStore.saveNote(next);
+      set((state) => ({ notes: state.notes.map((n) => (n.id === id ? next : n)) }));
+    } catch {
+      set({ error: NOTE_UNLOCK_MESSAGE });
+    }
   },
   deleteNote: async (id) => {
-    await sqliteStore.deleteNote(id);
-    set((state) => ({
-      notes: state.notes.filter((n) => n.id !== id),
-      activeNoteId: state.activeNoteId === id ? null : state.activeNoteId,
-    }));
+    if (!(await ensureNotesDb(set))) return;
+    try {
+      await sqliteStore.deleteNote(id);
+      set((state) => ({
+        notes: state.notes.filter((n) => n.id !== id),
+        activeNoteId: state.activeNoteId === id ? null : state.activeNoteId,
+      }));
+    } catch {
+      set({ error: NOTE_UNLOCK_MESSAGE });
+    }
   },
 }));

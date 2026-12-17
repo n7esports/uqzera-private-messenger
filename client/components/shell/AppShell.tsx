@@ -7,13 +7,12 @@ import AcceptContactModal from "../modals/AcceptContactModal";
 import ChatList from "../chatList/ChatList";
 import NotesSidebar from "../chatList/NotesSidebar";
 import IconRail from "./IconRail";
-import { SettingsSidebar } from "@/components/settings/SettingsSidebar";
-import { SettingsView, type SettingsSection } from "@/components/SettingsView";
 
 export default function AppShell({
   onOpenIdentity: _onOpenIdentity,
   onOpenChat,
   onOpenGuide,
+  onOpenSettings,
   guideActive = false,
   onAddContactRequest,
   contactsActive = false,
@@ -21,6 +20,7 @@ export default function AppShell({
   onOpenIdentity?: () => void;
   onOpenChat?: () => void;
   onOpenGuide?: () => void;
+  onOpenSettings?: () => void;
   guideActive?: boolean;
   onAddContactRequest?: () => void;
   contactsActive?: boolean;
@@ -33,15 +33,13 @@ export default function AppShell({
   const notesId = chats.find((chat) => chat.alias === "Private Notes")?.id ?? "private-notes";
   const notesActive = activeChatId === notesId;
   const dismissPendingRequest = useChatStore((s: ChatState) => s.dismissPendingRequest);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<SettingsSection>("linked-devices");
 
 
   return (
     <>
-    <div className="flex h-screen w-screen overflow-hidden bg-[#0A0D14]">
-      <IconRail onOpenContacts={onAddContactRequest} contactsActive={contactsActive} onOpenSettings={() => setIsSettingsOpen(true)} className="hidden md:flex w-16 shrink-0" />
-      <aside aria-label="Chats sidebar" className="hidden h-full w-80 shrink-0 flex-col overflow-hidden border-r border-white/5 bg-[#0d1117] md:flex">
+    <div className="flex h-full min-h-0 w-full overflow-hidden bg-[#0A0D14] md:w-auto">
+      <IconRail onOpenContacts={onAddContactRequest} contactsActive={contactsActive} onOpenSettings={onOpenSettings} className="hidden md:flex w-16 shrink-0" />
+      <aside aria-label="Chats sidebar" className="hidden h-full min-h-0 w-80 shrink-0 flex-col overflow-hidden border-r border-white/5 bg-[#0d1117] md:flex">
         {!notesActive && (
           <>
             <div className="px-4 pt-4 pb-3 shrink-0">
@@ -86,19 +84,6 @@ export default function AppShell({
 
     </aside>
     </div>
-    {isSettingsOpen && (
-      <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={() => setIsSettingsOpen(false)} />
-    )}
-    {isSettingsOpen && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="flex h-[80vh] w-full max-w-5xl overflow-hidden rounded-xl bg-bg-panel shadow-2xl">
-          <SettingsSidebar active={settingsSection} onSelect={setSettingsSection} />
-          <main className="flex-1 overflow-hidden">
-            <SettingsView section={settingsSection} />
-          </main>
-        </div>
-      </div>
-    )}
     </>
   );
 }

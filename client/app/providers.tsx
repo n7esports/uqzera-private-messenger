@@ -1,9 +1,46 @@
 "use client";
 
+import React, { useEffect } from "react";
+import { ThemeProvider } from "../components/providers/ThemeProvider";
+
 export function Providers({ children }: { children: React.ReactNode }) {
- return (
-   <>
-     {children}
-   </>
- );
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+      return;
+    }
+
+    const isLocalhost =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+
+    if (process.env.NODE_ENV !== "production" || isLocalhost) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          void registration.unregister();
+        }
+      });
+      if ("caches" in window) {
+        caches.keys().then((keys) => {
+          for (const key of keys) {
+            void caches.delete(key);
+          }
+        });
+      }
+      return;
+    }
+
+    void navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .catch(() => {
+        // A failed registration must not break the app; the next load retries.
+      });
+  }, []);
+
+  return (
+    <ThemeProvider>
+      {children}
+    </ThemeProvider>
+  );
 }
+
+export default Providers;
