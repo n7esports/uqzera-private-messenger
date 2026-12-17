@@ -8,8 +8,7 @@ import { useVaultStore } from "../store/useVaultStore";
 
 export type SettingsSection = "linked-devices" | "account" | "appearance" | "notifications" | "privacy";
 
-export function SettingsView({ section }: { section: SettingsSection }) {
-  const router = useRouter();
+export function SettingsView({ section, onClose }: { section: SettingsSection; onClose?: () => void }) {
   const { theme, setTheme, density, setDensity, corners, setCorners, monospaceKeys, setMonospaceKeys,
     notificationsEnabled, setNotificationsEnabled, notificationSounds, setNotificationSounds,
     showPreviews, setShowPreviews, readReceipts, setReadReceipts, typingIndicators, setTypingIndicators,
@@ -612,7 +611,7 @@ export function SettingsView({ section }: { section: SettingsSection }) {
           <p className="font-body-sm {textSecondary} mt-1">Configure your secure workspace parameters.</p>
         </div>
         <button
-          onClick={() => router.push("/chats")}
+          onClick={() => onClose?.()}
           className="grid h-10 w-10 place-items-center rounded-xl {bgPanel} {hoverBg} {textSecondary} transition"
         >
           <X className="h-5 w-5" strokeWidth={2} />

@@ -108,12 +108,12 @@ export default function ChatsPageClient() {
 
       {settingsOpen && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={() => setSettingsOpen(false)} />
+          <div className="fixed inset-0 z-40 bg-black/80" onClick={() => setSettingsOpen(false)} />
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="flex h-[80vh] min-h-0 w-full max-w-5xl overflow-hidden rounded-xl bg-bg-panel shadow-2xl">
               <SettingsSidebar active={settingsSection} onSelect={setSettingsSection} />
               <main className="min-h-0 flex-1 overflow-hidden">
-                <SettingsView section={settingsSection} />
+                <SettingsView section={settingsSection} onClose={() => setSettingsOpen(false)} />
               </main>
             </div>
           </div>
