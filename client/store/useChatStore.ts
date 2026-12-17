@@ -72,8 +72,8 @@ export interface ChatState {
   notes: Note[];
   activeNoteId: string | null;
   setActiveNoteId: (id: string | null) => void;
-  createNote: (title: string, content: string, isDraft?: boolean) => Promise<void>;
-  updateNote: (id: string, updates: { title?: string, content?: string, isDraft?: boolean }) => Promise<void>;
+  createNote: (title: string, body: string, isDraft?: boolean) => Promise<void>;
+  updateNote: (id: string, updates: Partial<Omit<Note, 'id'>>) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
 }
 
@@ -409,22 +409,36 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   setActiveNoteId: (id) => set({ activeNoteId: id }),
-  createNote: async (title, content, isDraft = true) => {
+  createNote: async (title, body, isDraft = true) => {
     if (!(await ensureNotesDb(set))) return;
     try {
-      const note: Note = { id: `note-${Date.now()}`, title, content, updatedAt: Date.now(), isDraft };
+      const note: Note = {
+        id: `note-${Date.now()}`,
+        title,
+        body,
+        snippet: body.slice(0, 120),
+        updatedAt: Date.now(),
+        isDraft,
+        pinned: false,
+        checklist: [],
+        shareIdBlock: '',
+      };
       await sqliteStore.saveNote(note);
       set((state) => ({ notes: [note, ...state.notes], activeNoteId: note.id }));
     } catch {
       set({ error: NOTE_UNLOCK_MESSAGE });
     }
   },
-  updateNote: async (id, updates) => {
+  updateNote: async (id, updates: Partial<Omit<Note, 'id'>>) => {
     if (!(await ensureNotesDb(set))) return;
     try {
       const note = (await sqliteStore.getNotes()).find((n) => n.id === id);
       if (!note) return;
-      const next = { ...note, ...updates, updatedAt: Date.now() };
+      const mappedUpdates: Partial<Note> = { ...updates, updatedAt: Date.now() };
+      if ('title' in updates || 'body' in updates) {
+        mappedUpdates.snippet = (updates.title || updates.body || "").slice(0, 120);
+      }
+      const next = { ...note, ...mappedUpdates };
       await sqliteStore.saveNote(next);
       set((state) => ({ notes: state.notes.map((n) => (n.id === id ? next : n)) }));
     } catch {

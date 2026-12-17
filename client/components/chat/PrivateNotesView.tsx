@@ -18,7 +18,7 @@ export default function PrivateNotesView() {
   const setActiveTab = useChatStore((s) => s.setNotesTab);
 
   const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const [body, setBody] = useState("");
   const loadedKey = useRef<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -33,19 +33,19 @@ export default function PrivateNotesView() {
     if (loadedKey.current === key) return;
     loadedKey.current = key;
     setTitle(currentNote?.title ?? "");
-    setContent(currentNote?.content ?? "");
-  }, [key, currentNote, setTitle, setContent]);
+    setBody(currentNote?.body ?? "");
+  }, [key, currentNote, setTitle, setBody]);
 
   useEffect(() => {
     if (!currentNoteId) return;
     const timer = setTimeout(() => {
-      void updateNote(currentNoteId, { title, content, isDraft: isDraftTab });
+      void updateNote(currentNoteId, { title, body, isDraft: isDraftTab });
     }, 1000);
     return () => clearTimeout(timer);
-  }, [title, content, currentNoteId, isDraftTab, updateNote]);
+  }, [title, body, currentNoteId, isDraftTab, updateNote]);
 
   const ensureNote = () => {
-    if (!currentNoteId) void createNote(title, content, isDraftTab);
+    if (!currentNoteId) void createNote(title, body, isDraftTab);
   };
 
   const switchTab = (tab: "drafts" | "saved") => {
@@ -56,13 +56,13 @@ export default function PrivateNotesView() {
 
   const handleSave = () => {
     if (!currentNoteId) return;
-    void updateNote(currentNoteId, { title, content, isDraft: false });
+    void updateNote(currentNoteId, { title, body, isDraft: false });
     setActiveNoteId(currentNoteId);
     setActiveTab("saved");
   };
 
   const handleExport = () => {
-    const blob = new Blob([`${title || "Untitled"}\n\n${content}`], { type: "text/plain" });
+    const blob = new Blob([`${title || "Untitled"}\n\n${body}`], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -76,8 +76,8 @@ export default function PrivateNotesView() {
     if (!el) return;
     const start = el.selectionStart;
     const end = el.selectionEnd;
-    const selected = content.slice(start, end);
-    setContent(content.slice(0, start) + prefix + selected + suffix + content.slice(end));
+    const selected = body.slice(start, end);
+    setBody(body.slice(0, start) + prefix + selected + suffix + body.slice(end));
     requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(start + prefix.length, end + prefix.length);
@@ -88,23 +88,23 @@ export default function PrivateNotesView() {
     const el = textareaRef.current;
     if (!el) return;
     const start = el.selectionStart;
-    const lineStart = content.lastIndexOf("\n", start - 1) + 1;
-    const nextBreak = content.indexOf("\n", el.selectionEnd);
-    const lineEnd = nextBreak === -1 ? content.length : nextBreak;
-    const block = content.slice(lineStart, lineEnd);
-    setContent(
-      content.slice(0, lineStart) +
+    const lineStart = body.lastIndexOf("\n", start - 1) + 1;
+    const nextBreak = body.indexOf("\n", el.selectionEnd);
+    const lineEnd = nextBreak === -1 ? body.length : nextBreak;
+    const block = body.slice(lineStart, lineEnd);
+    setBody(
+      body.slice(0, lineStart) +
         block.split("\n").map((line) => `- [ ] ${line}`).join("\n") +
-        content.slice(lineEnd),
+        body.slice(lineEnd),
     );
   };
 
   const clearContent = () => {
-    if (content && !window.confirm("Clear this note's content?")) return;
-    setContent("");
+    if (body && !window.confirm("Clear this note's content?")) return;
+    setBody("");
   };
 
-  const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col" style={{ backgroundColor: 'var(--color-bg-primary, #080A0E)' }}>
@@ -229,7 +229,7 @@ export default function PrivateNotesView() {
               { label: "Italic", action: () => wrapSelection("*") },
               { label: "Code", action: () => wrapSelection("`") },
               { label: "Checklist", action: applyChecklist },
-              { label: "Copy", action: () => void navigator.clipboard.writeText(content) },
+              { label: "Copy", action: () => void navigator.clipboard.writeText(body) },
               { label: "Clear", action: clearContent },
             ].map((tool) => (
               <button
@@ -245,8 +245,8 @@ export default function PrivateNotesView() {
           <textarea
             ref={textareaRef}
             aria-label="Note content"
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
             onFocus={ensureNote}
             placeholder="Start typing... Notes are encrypted locally on this device and never sent to any server."
             className="min-h-[180px] w-full flex-1 resize-none overflow-y-auto bg-transparent leading-relaxed text-slate-200 focus:outline-none placeholder:text-slate-600"
@@ -254,7 +254,7 @@ export default function PrivateNotesView() {
           <div className="flex items-center justify-between border-t border-white/[0.07] pt-3 text-[11px] text-slate-500">
             <span>{currentNote?.isDraft === false ? "Saved" : "Draft"}</span>
             <span>AES-256-GCM Local Storage</span>
-            <span>{words} words · {content.length} characters</span>
+            <span>{words} words · {body.length} characters</span>
           </div>
         </div>
       </motion.div>

@@ -140,9 +140,13 @@ export async function initSqliteStore(passphrase: string): Promise<void> {
           CREATE TABLE IF NOT EXISTS notes (
             id TEXT PRIMARY KEY,
             title TEXT,
-            content TEXT,
+            body TEXT,
+            snippet TEXT,
             updatedAt INTEGER,
-            isDraft INTEGER
+            isDraft INTEGER,
+            pinned INTEGER,
+            checklist TEXT,
+            shareIdBlock TEXT
           );
         `);
         await persistToStorage(passphrase);
@@ -300,18 +304,31 @@ export async function clearStore(): Promise<void> {
 export interface Note {
   id: string;
   title: string;
-  content: string;
+  body: string;
+  snippet: string;
   updatedAt: number;
   isDraft: boolean;
+  pinned: boolean;
+  checklist: { id: string; text: string; done: boolean }[];
+  shareIdBlock: string;
 }
 
 export async function saveNote(note: Note): Promise<void> {
   const database = await requireDb();
   database.run(
-    `INSERT OR REPLACE INTO notes (id, title, content, updatedAt, isDraft) VALUES (?, ?, ?, ?, ?)`,
-    [note.id, note.title, note.content, note.updatedAt, note.isDraft ? 1 : 0]
+    `INSERT OR REPLACE INTO notes (id, title, body, snippet, updatedAt, isDraft, pinned, checklist, shareIdBlock) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      note.id,
+      note.title,
+      note.body,
+      note.snippet,
+      note.updatedAt,
+      note.isDraft ? 1 : 0,
+      note.pinned ? 1 : 0,
+      JSON.stringify(note.checklist),
+      note.shareIdBlock,
+    ]
   );
-  // Optional: Add a call to persistToStorage(passphrase) here if needed
 }
 
 export async function getNotes(): Promise<Note[]> {
@@ -321,9 +338,13 @@ export async function getNotes(): Promise<Note[]> {
   return result[0].values.map((row: any[]) => ({
     id: row[0],
     title: row[1],
-    content: row[2],
-    updatedAt: row[3],
-    isDraft: !!row[4],
+    body: row[2],
+    snippet: row[3],
+    updatedAt: row[4],
+    isDraft: !!row[5],
+    pinned: !!row[6],
+    checklist: row[7] ? JSON.parse(row[7]) : [],
+    shareIdBlock: row[8] || '',
   }));
 }
 

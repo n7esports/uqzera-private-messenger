@@ -167,7 +167,11 @@ export interface PendingRequest {
 export interface Note {
   id: string;
   title: string;
-  content: string;
+  body: string;
+  snippet: string;
   updatedAt: number;
   isDraft: boolean;
+  pinned: boolean;
+  checklist: { id: string; text: string; done: boolean }[];
+  shareIdBlock: string;
 }

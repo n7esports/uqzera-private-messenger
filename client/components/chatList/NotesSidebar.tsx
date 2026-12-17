@@ -22,7 +22,7 @@ export default function NotesSidebar() {
       (note) =>
         !needle ||
         note.title.toLowerCase().includes(needle) ||
-        note.content.toLowerCase().includes(needle),
+        note.snippet.toLowerCase().includes(needle),
     );
   }, [notes, query]);
 
@@ -83,7 +83,7 @@ export default function NotesSidebar() {
               </span>
             </span>
             <span className="line-clamp-1 text-xs text-slate-500">
-              {note.content || "Empty note"}
+              {note.snippet || "Empty note"}
             </span>
           </button>
         ))}
